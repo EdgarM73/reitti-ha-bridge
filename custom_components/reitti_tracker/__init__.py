@@ -30,10 +30,12 @@ from .const import (
     CONF_ENABLE_PUSH,
     CONF_IDLE_INTERVAL,
     CONF_INTERVAL,
+    CONF_MAX_ACCURACY,
     CONF_SAME_DISTANCE,
     CONF_URL,
     DEFAULT_IDLE_INTERVAL,
     DEFAULT_INTERVAL,
+    DEFAULT_MAX_ACCURACY,
     DEFAULT_SAME_DISTANCE,
     DOMAIN,
     FLUSH_BATCH,
@@ -84,6 +86,7 @@ class ReittiPusher:
         self._last_pos: tuple | None = None
         self._last_recorded: float | None = None
         self._last_reported = None  # datetime of the last tracker report used
+        self._last_filtered = None  # datetime of the last report dropped as inaccurate
         # delivery state
         self._failures = 0
         self._retry_at = 0.0
@@ -94,6 +97,8 @@ class ReittiPusher:
         self.last_error: str | None = None
         self.last_error_at: float | None = None
         self.last_success_at: float | None = None
+        self.filtered: int = 0  # reports dropped as inaccurate since start
+        self.last_filtered_accuracy: float | None = None
 
     @property
     def _opts(self) -> dict:
@@ -159,6 +164,35 @@ class ReittiPusher:
             return False
         return meters is not None and meters <= tolerance
 
+    def _too_inaccurate(self, state) -> bool:
+        """True if the report's accuracy radius exceeds the configured limit.
+
+        Phones mix precise GPS fixes with coarse network positions (often
+        100 m and more). Those coarse points scatter the timeline in Reitti
+        and would count as movement. A report without gps_accuracy is kept.
+        """
+        limit = float(self._opts.get(CONF_MAX_ACCURACY, DEFAULT_MAX_ACCURACY) or 0)
+        if limit <= 0:
+            return False
+        try:
+            accuracy = float(state.attributes.get("gps_accuracy"))
+        except (TypeError, ValueError):
+            return False
+        if accuracy <= limit:
+            return False
+        # The interval timer checks the same report again and again: count it once.
+        reported = getattr(state, "last_reported", None) or state.last_updated
+        if reported != self._last_filtered:
+            self._last_filtered = reported
+            self.filtered += 1
+            self.last_filtered_accuracy = accuracy
+            _LOGGER.debug(
+                "Dropping position of %s: accuracy %.0f m is worse than %.0f m",
+                state.entity_id, accuracy, limit,
+            )
+            self._changed()
+        return True
+
     def _record(self, force: bool) -> None:
         """Put the tracker's current position into the buffer if it is due."""
         opts = self._opts
@@ -171,6 +205,11 @@ class ReittiPusher:
         lon = state.attributes.get("longitude")
         if lat is None or lon is None:
             _LOGGER.debug("Tracker %s has no coordinates", entity_id)
+            return
+
+        # Coarse positions are dropped before anything else, so they neither
+        # reach Reitti nor count as movement. push_now sends regardless.
+        if not force and self._too_inaccurate(state):
             return
 
         # Unchanged position (within the GPS jitter tolerance): only report

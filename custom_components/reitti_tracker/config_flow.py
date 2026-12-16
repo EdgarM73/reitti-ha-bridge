@@ -17,12 +17,21 @@ from .const import (
     CONF_ENABLE_PUSH,
     CONF_IDLE_INTERVAL,
     CONF_INTERVAL,
+    CONF_MAX_ACCURACY,
     CONF_SAME_DISTANCE,
     CONF_URL,
     DEFAULT_IDLE_INTERVAL,
     DEFAULT_INTERVAL,
+    DEFAULT_MAX_ACCURACY,
     DEFAULT_SAME_DISTANCE,
     DOMAIN,
+)
+
+_ACCURACY = selector.NumberSelector(
+    selector.NumberSelectorConfig(
+        min=0, max=5000, step=1, unit_of_measurement="m",
+        mode=selector.NumberSelectorMode.BOX,
+    )
 )
 
 _DISTANCE = selector.NumberSelector(
@@ -219,6 +228,7 @@ class ReittiOptionsFlow(OptionsFlow):
             user_input[CONF_INTERVAL] = int(user_input[CONF_INTERVAL])
             user_input[CONF_IDLE_INTERVAL] = int(user_input[CONF_IDLE_INTERVAL])
             user_input[CONF_SAME_DISTANCE] = float(user_input[CONF_SAME_DISTANCE])
+            user_input[CONF_MAX_ACCURACY] = int(user_input[CONF_MAX_ACCURACY])
             user_input[CONF_URL] = _normalize(user_input[CONF_URL])
             if await _check(self.hass, user_input[CONF_URL]):
                 return self.async_create_entry(data=user_input)
@@ -250,6 +260,10 @@ class ReittiOptionsFlow(OptionsFlow):
                         CONF_SAME_DISTANCE,
                         default=cur.get(CONF_SAME_DISTANCE, DEFAULT_SAME_DISTANCE),
                     ): _DISTANCE,
+                    vol.Required(
+                        CONF_MAX_ACCURACY,
+                        default=cur.get(CONF_MAX_ACCURACY, DEFAULT_MAX_ACCURACY),
+                    ): _ACCURACY,
                 }
             ),
             errors=errors,

@@ -78,6 +78,8 @@ class StatusSensor(_Base):
         return {
             "last_error": self._pusher.last_error,
             "last_error_at": _dt(self._pusher.last_error_at),
+            "filtered_points": self._pusher.filtered,
+            "last_filtered_accuracy": self._pusher.last_filtered_accuracy,
         }
 
 

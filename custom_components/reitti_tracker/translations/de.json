@@ -45,12 +45,14 @@
           "url": "Reitti-URL",
           "api_key": "API-Token",
           "idle_interval_seconds": "Intervall bei unverändertem Standort",
-          "same_position_meters": "Toleranz für gleichen Standort"
+          "same_position_meters": "Toleranz für gleichen Standort",
+          "max_accuracy_meters": "Maximale Ungenauigkeit"
         },
         "data_description": {
           "interval_seconds": "Wie oft geprüft wird (Sekunden)",
           "idle_interval_seconds": "Mindestabstand zwischen zwei Meldungen, solange sich der Standort nicht ändert",
-          "same_position_meters": "Eine neue Position, die höchstens so weit von der zuletzt gemeldeten entfernt ist, gilt als unverändert (GPS-Schwankung). 0 vergleicht die Koordinaten exakt."
+          "same_position_meters": "Eine neue Position, die höchstens so weit von der zuletzt gemeldeten entfernt ist, gilt als unverändert (GPS-Schwankung). 0 vergleicht die Koordinaten exakt.",
+          "max_accuracy_meters": "Positionen mit einem größeren Genauigkeitsradius werden nicht gesendet (grobe Netzwerk-Positionen). 0 sendet alle Positionen."
         }
       }
     },

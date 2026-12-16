@@ -39,6 +39,10 @@ Options (changeable later):
   reported point counts as unchanged, so GPS jitter of a phone lying still does not cause extra reports.
   It is measured from the last reported point, so slow movement in small steps still adds up.
   0 compares the coordinates exactly.
+- **Maximum inaccuracy** (default 0 = off): positions whose accuracy radius (`gps_accuracy`) is larger
+  than this are not sent and do not count as movement. Phones mix precise GPS fixes with coarse network
+  positions of 100 m and more; those scatter the timeline in Reitti. `push_now` sends regardless.
+  The Status sensor counts the dropped reports in its attributes (`filtered_points`, `last_filtered_accuracy`).
 
 ## What is sent
 Each point carries latitude, longitude, altitude, accuracy and a timestamp. The timestamp is the

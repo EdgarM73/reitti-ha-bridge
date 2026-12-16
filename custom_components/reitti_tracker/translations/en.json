@@ -45,12 +45,14 @@
           "url": "Reitti URL",
           "api_key": "API token",
           "idle_interval_seconds": "Interval when position unchanged",
-          "same_position_meters": "Tolerance for the same position"
+          "same_position_meters": "Tolerance for the same position",
+          "max_accuracy_meters": "Maximum inaccuracy"
         },
         "data_description": {
           "interval_seconds": "How often the tracker is checked (seconds)",
           "idle_interval_seconds": "Minimum time between two reports while the position has not changed",
-          "same_position_meters": "A new position at most this far from the last reported one counts as unchanged (GPS jitter). 0 compares the coordinates exactly."
+          "same_position_meters": "A new position at most this far from the last reported one counts as unchanged (GPS jitter). 0 compares the coordinates exactly.",
+          "max_accuracy_meters": "Positions whose accuracy radius is larger than this are not sent (coarse network positions). 0 sends all positions."
         }
       }
     },

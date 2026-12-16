@@ -9,12 +9,16 @@ CONF_INTERVAL = "interval_seconds"
 CONF_ENABLE_PUSH = "enable_push"
 CONF_IDLE_INTERVAL = "idle_interval_seconds"
 CONF_SAME_DISTANCE = "same_position_meters"
+CONF_MAX_ACCURACY = "max_accuracy_meters"
 
 DEFAULT_INTERVAL = 30
 DEFAULT_IDLE_INTERVAL = 300
 # GPS jitter: a position within this distance of the last sent point counts
 # as unchanged. 0 compares the coordinates exactly.
 DEFAULT_SAME_DISTANCE = 3.0
+# Points whose accuracy radius (gps_accuracy) is larger than this are dropped.
+# 0 turns the filter off.
+DEFAULT_MAX_ACCURACY = 0
 INGEST_PATH = "/api/v1/ingest/owntracks"
 SERVICE_PUSH_NOW = "push_now"
 
