@@ -1,0 +1,71 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Welcher Teil der Version erhöht wird
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      keep_betas:
+        description: Bisherige Beta-Releases behalten (sonst werden sie gelöscht)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    uses: ./.github/workflows/validate.yaml
+
+  release:
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Only from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Releases werden nur von main erstellt (gestartet auf $GITHUB_REF)."
+          exit 1
+
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+
+      - id: v
+        run: |
+          version=$(bash scripts/release.sh version "${{ inputs.bump }}")
+          if [ -z "$version" ]; then
+            echo "::error::Seit $(bash scripts/release.sh last) gibt es keine neuen Commits."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "last=$(bash scripts/release.sh last)" >> "$GITHUB_OUTPUT"
+
+      - run: bash scripts/release.sh zip "${{ steps.v.outputs.version }}"
+
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+          LAST: ${{ steps.v.outputs.last }}
+        run: |
+          args=(--target "$GITHUB_SHA" --latest --title "v$VERSION" --generate-notes)
+          [ -n "$LAST" ] && args+=(--notes-start-tag "$LAST")
+          gh release create "v$VERSION" reitti_tracker.zip "${args[@]}"
+
+      # Alle Betas stammen aus der Zeit vor diesem Release und sind damit überholt.
+      - name: Delete superseded betas
+        if: ${{ !inputs.keep_betas }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --limit 200 --json tagName,isPrerelease \
+            --jq '.[] | select(.isPrerelease) | .tagName' |
+          while read -r tag; do
+            echo "Lösche $tag"
+            gh release delete "$tag" --yes --cleanup-tag
+          done

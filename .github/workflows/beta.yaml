@@ -1,0 +1,44 @@
+name: Beta
+on:
+  push:
+    branches: [main]
+    paths:
+      - custom_components/**
+      - hacs.json
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    uses: ./.github/workflows/validate.yaml
+
+  beta:
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+
+      - id: v
+        run: |
+          echo "version=$(bash scripts/release.sh version beta)" >> "$GITHUB_OUTPUT"
+          echo "last=$(bash scripts/release.sh last)" >> "$GITHUB_OUTPUT"
+
+      - if: steps.v.outputs.version != ''
+        run: bash scripts/release.sh zip "${{ steps.v.outputs.version }}"
+
+      - if: steps.v.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+          LAST: ${{ steps.v.outputs.last }}
+        run: |
+          args=(--target "$GITHUB_SHA" --prerelease --latest=false
+                --title "v$VERSION" --generate-notes)
+          [ -n "$LAST" ] && args+=(--notes-start-tag "$LAST")
+          gh release create "v$VERSION" reitti_tracker.zip "${args[@]}"
