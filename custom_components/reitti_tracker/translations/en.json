@@ -41,7 +41,7 @@
       "init": {
         "data": {
           "enable_push": "Enable pushing",
-          "interval_seconds": "Push interval",
+          "interval_seconds": "Check interval",
           "url": "Reitti URL",
           "api_key": "API token",
           "idle_interval_seconds": "Interval when position unchanged",

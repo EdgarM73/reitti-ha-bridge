@@ -27,8 +27,6 @@ jobs:
       - id: v
         run: |
           echo "version=$(bash scripts/release.sh version beta)" >> "$GITHUB_OUTPUT"
-          echo "last=$(bash scripts/release.sh last)" >> "$GITHUB_OUTPUT"
-
       - if: steps.v.outputs.version != ''
         run: bash scripts/release.sh zip "${{ steps.v.outputs.version }}"
 
@@ -36,9 +34,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.v.outputs.version }}
-          LAST: ${{ steps.v.outputs.last }}
         run: |
-          args=(--target "$GITHUB_SHA" --prerelease --latest=false
-                --title "v$VERSION" --generate-notes)
-          [ -n "$LAST" ] && args+=(--notes-start-tag "$LAST")
-          gh release create "v$VERSION" reitti_tracker.zip "${args[@]}"
+          bash scripts/release.sh notes "$VERSION" > notes.md
+          gh release create "v$VERSION" reitti_tracker.zip --target "$GITHUB_SHA" \
+            --prerelease --latest=false --title "v$VERSION" --notes-file notes.md

@@ -33,7 +33,7 @@ Copy `custom_components/reitti_tracker` into your Home Assistant `config/custom_
 
 Options (changeable later):
 - enable/disable pushing, URL and token
-- **Interval** (default 30 s): how often the tracker is checked. A changed position is also sent on every state change.
+- **Check interval** (default 30 s): how often the tracker is checked. A changed position is also sent on every state change.
 - **Interval when position unchanged** (default 300 s): minimum time between two reports while the position has not changed.
 - **Tolerance for the same position** (default 3 m): a new position at most this far from the last
   reported point counts as unchanged, so GPS jitter of a phone lying still does not cause extra reports.

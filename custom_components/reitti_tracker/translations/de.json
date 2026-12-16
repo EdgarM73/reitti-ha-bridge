@@ -41,7 +41,7 @@
       "init": {
         "data": {
           "enable_push": "Senden aktiv",
-          "interval_seconds": "Sende-Intervall",
+          "interval_seconds": "Prüfintervall",
           "url": "Reitti-URL",
           "api_key": "API-Token",
           "idle_interval_seconds": "Intervall bei unverändertem Standort",

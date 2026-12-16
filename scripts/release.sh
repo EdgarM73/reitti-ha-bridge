@@ -12,6 +12,11 @@
 #   scripts/release.sh zip VERSION [OUT]
 #       Builds the HACS zip (integration files at the zip root) with VERSION
 #       written into manifest.json. OUT defaults to reitti_tracker.zip.
+#
+#   scripts/release.sh notes VERSION
+#       Prints release notes in Markdown: the commit titles since the latest
+#       stable tag and a compare link. (GitHub's generated notes only list
+#       pull requests, and this repo is committed to directly.)
 set -euo pipefail
 
 INTEGRATION=custom_components/reitti_tracker
@@ -52,8 +57,23 @@ case "$cmd" in
     (cd "$tmp" && zip -qr "$out" .)
     echo "$out"
     ;;
+  notes)
+    version=${2:?usage: release.sh notes VERSION}
+    last=$(last_stable)
+    repo=${GITHUB_REPOSITORY:-$(git remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#\.git$##')}
+    echo "## Changes"
+    echo
+    # Skip the bare version commits ("v0.4.0: ..." keeps its description).
+    git log --no-merges --format='%s' ${last:+"$last"..}HEAD |
+      grep -vE '^v[0-9]+\.[0-9]+\.[0-9]+$' |
+      sed -E 's/^v[0-9]+\.[0-9]+\.[0-9]+: //; s/^/- /' || echo "- No changes listed"
+    if [ -n "$last" ]; then
+      echo
+      echo "**Full Changelog**: https://github.com/$repo/compare/$last...v$version"
+    fi
+    ;;
   *)
-    echo "usage: release.sh last | version KIND | zip VERSION [OUT]" >&2
+    echo "usage: release.sh last | version KIND | zip VERSION [OUT] | notes VERSION" >&2
     exit 2
     ;;
 esac
