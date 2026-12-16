@@ -1,7 +1,7 @@
-# Reitti Tracker (HACS)
+# Reitti Tracker
 
 [![Validate](https://github.com/EdgarM73/reitti-ha-bridge/actions/workflows/validate.yaml/badge.svg)](https://github.com/EdgarM73/reitti-ha-bridge/actions/workflows/validate.yaml)
-[![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz)
+![Marketplace: custom repository](https://img.shields.io/badge/Marketplace-custom_repository-orange.svg)
 
 Pushes the position of a Home Assistant `device_tracker` to a [Reitti](https://github.com/dedicatedcode/reitti)
 server via its OwnTracks ingest endpoint (`/api/v1/ingest/owntracks`).
@@ -11,10 +11,16 @@ that location history in Reitti without running a second tracking app.
 
 ## Install
 
-### HACS (custom repository)
-1. HACS → ⋮ → *Custom repositories* → add `https://github.com/EdgarM73/reitti-ha-bridge`, category *Integration*.
+### Marketplace (custom repository)
+The Marketplace is what HACS became in Home Assistant 2026.11.
+
+1. Settings → Marketplace → add `https://github.com/EdgarM73/reitti-ha-bridge` as a custom repository,
+   category *Integration*. Adding a custom repository needs a connected GitHub account.
 2. Install *Reitti Tracker*, restart Home Assistant.
 3. Settings → Devices & services → Add integration → *Reitti Tracker*.
+
+Every change to the integration is published as a beta (pre-release). To get betas, turn on beta
+versions for this repository in the Marketplace; otherwise only stable releases are offered.
 
 ### Manual
 Copy `custom_components/reitti_tracker` into your Home Assistant `config/custom_components/` folder and restart.
