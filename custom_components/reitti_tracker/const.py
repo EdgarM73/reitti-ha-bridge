@@ -8,9 +8,13 @@ CONF_DEVICE = "device"
 CONF_INTERVAL = "interval_seconds"
 CONF_ENABLE_PUSH = "enable_push"
 CONF_IDLE_INTERVAL = "idle_interval_seconds"
+CONF_SAME_DISTANCE = "same_position_meters"
 
 DEFAULT_INTERVAL = 30
 DEFAULT_IDLE_INTERVAL = 300
+# GPS jitter: a position within this distance of the last sent point counts
+# as unchanged. 0 compares the coordinates exactly.
+DEFAULT_SAME_DISTANCE = 3.0
 INGEST_PATH = "/api/v1/ingest/owntracks"
 SERVICE_PUSH_NOW = "push_now"
 

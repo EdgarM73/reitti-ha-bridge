@@ -22,6 +22,7 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
+from homeassistant.util.location import distance
 
 from .const import (
     CONF_API_KEY,
@@ -29,9 +30,11 @@ from .const import (
     CONF_ENABLE_PUSH,
     CONF_IDLE_INTERVAL,
     CONF_INTERVAL,
+    CONF_SAME_DISTANCE,
     CONF_URL,
     DEFAULT_IDLE_INTERVAL,
     DEFAULT_INTERVAL,
+    DEFAULT_SAME_DISTANCE,
     DOMAIN,
     FLUSH_BATCH,
     INGEST_PATH,
@@ -135,6 +138,27 @@ class ReittiPusher:
         reported = getattr(state, "last_reported", None) or state.last_updated
         return (dt_util.utcnow() - reported).total_seconds() < MOVING_STALE_LIMIT
 
+    def _same_position(self, lat: float, lon: float) -> bool:
+        """True if (lat, lon) counts as the position last put into the buffer.
+
+        GPS positions of a phone lying on a table jitter by a few meters. Within
+        the configured distance the position counts as unchanged. The comparison
+        is with the last recorded point, not the last report, so slow movement
+        in small steps still adds up and is recorded.
+        """
+        if self._last_pos is None:
+            return False
+        if (lat, lon) == self._last_pos:
+            return True
+        tolerance = float(self._opts.get(CONF_SAME_DISTANCE, DEFAULT_SAME_DISTANCE))
+        if tolerance <= 0:
+            return False
+        try:
+            meters = distance(lat, lon, *self._last_pos)
+        except (TypeError, ValueError):
+            return False
+        return meters is not None and meters <= tolerance
+
     def _record(self, force: bool) -> None:
         """Put the tracker's current position into the buffer if it is due."""
         opts = self._opts
@@ -149,15 +173,18 @@ class ReittiPusher:
             _LOGGER.debug("Tracker %s has no coordinates", entity_id)
             return
 
-        # Unchanged position: only report again after the idle interval.
+        # Unchanged position (within the GPS jitter tolerance): only report
+        # again after the idle interval.
         if not force and self._last_recorded is not None:
             idle = opts.get(CONF_IDLE_INTERVAL, DEFAULT_IDLE_INTERVAL)
-            if (
-                (lat, lon) == self._last_pos
-                and time.monotonic() - self._last_recorded < idle
-            ):
+            same = self._same_position(lat, lon)
+            if same and time.monotonic() - self._last_recorded < idle:
+                _LOGGER.debug(
+                    "Tracker %s has not moved beyond the tolerance, not reporting yet",
+                    entity_id,
+                )
                 return
-            if (lat, lon) == self._last_pos and self._is_stale_moving(state):
+            if same and self._is_stale_moving(state):
                 _LOGGER.debug(
                     "Tracker %s was moving and has not reported since, not repeating",
                     entity_id,
