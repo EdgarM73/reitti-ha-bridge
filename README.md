@@ -43,8 +43,13 @@ Options (changeable later):
   than this are not sent and do not count as movement. Phones mix precise GPS fixes with coarse network
   positions of 100 m and more; those scatter the timeline in Reitti. `push_now` sends regardless.
   The Status sensor counts the dropped reports in its attributes (`filtered_points`, `last_filtered_accuracy`).
+  A limit of about 50 m keeps GPS fixes and drops network positions; check the `gps_accuracy`
+  attribute of your tracker in the history to see which values your phone reports.
 
 ## What is sent
+Positions are filtered first: a position worse than *Maximum inaccuracy* is dropped (if the option is set),
+and a position within the *Tolerance for the same position* counts as unchanged.
+
 Each point carries latitude, longitude, altitude, accuracy and a timestamp. The timestamp is the
 moment the tracker reported the position to Home Assistant (Home Assistant does not know the time of
 the GPS fix itself); repeated reports of an unchanged position use the current time.
@@ -62,7 +67,7 @@ The log warns once per outage and then every 30 minutes.
 ## Sensors
 | Sensor | Description |
 |---|---|
-| Status | `ok`, `unreachable`, `rejected` or `auth_failed`; the last error is in the attributes |
+| Status | `ok`, `unreachable`, `rejected` or `auth_failed`; attributes: last error, and with *Maximum inaccuracy* set the number of dropped positions since start (`filtered_points`) and the accuracy of the last one (`last_filtered_accuracy`) |
 | Last successful push | time Reitti last accepted a point |
 | Buffered points | points waiting for delivery |
 
@@ -76,6 +81,8 @@ If Reitti answers 401/403, Home Assistant asks for a new API token (re-authentic
 ## Troubleshooting
 - *Reitti rejected push: 500* → attach a device to the API token in Reitti.
 - *Could not reach Reitti* → check URL, reverse proxy and that Home Assistant can reach the host.
+- *Fewer points than expected / gaps in Reitti* → check *Maximum inaccuracy*: if `filtered_points` grows
+  quickly, the limit is too strict for your phone (indoors many phones report 100 m or more). Raise it or set 0.
 - Enable debug logging for `custom_components.reitti_tracker` to see every pushed payload.
 
 ## Development
